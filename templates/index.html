@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>VELS AI Attendance · Pro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ─── CSS Variables ─── */
+:root {
+  --bg:        #080c12;
+  --surface:   #0d1520;
+  --surface2:  #111c2d;
+  --border:    #1a2e46;
+  --accent:    #00d4ff;
+  --accent2:   #00ff9d;
+  --warn:      #ffb347;
+  --danger:    #ff4d6d;
+  --text:      #e2eaf5;
+  --muted:     #5a7a99;
+  --glow:      0 0 20px rgba(0,212,255,0.25);
+  --glow2:     0 0 20px rgba(0,255,157,0.2);
+  --r:         10px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Outfit', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Animated background grid */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0;
+  background-image:
+    linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+}
+
+/* ─── Layout ─── */
+.app { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+/* ─── Header ─── */
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 28px;
+  background: rgba(13,21,32,0.95);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+  position: sticky; top: 0; z-index: 100;
+}
+.logo {
+  display: flex; align-items: center; gap: 12px;
+}
+.logo-icon {
+  width: 36px; height: 36px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 700; color: #000;
+  box-shadow: var(--glow);
+}
+.logo-text { font-size: 17px; font-weight: 700; letter-spacing: 0.04em; }
+.logo-text span { color: var(--accent); }
+.logo-sub { font-size: 11px; color: var(--muted); font-family: 'Space Mono', monospace; margin-top: 1px; }
+
+.header-right { display: flex; align-items: center; gap: 14px; }
+.engine-badge {
+  font-family: 'Space Mono', monospace; font-size: 10px;
+  background: var(--surface2); border: 1px solid var(--border);
+  padding: 4px 10px; border-radius: 20px; color: var(--accent2);
+}
+#clock {
+  font-family: 'Space Mono', monospace; font-size: 15px;
+  color: var(--accent); letter-spacing: 0.08em;
+}
+
+/* ─── Main grid ─── */
+.main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  grid-template-rows: auto auto;
+  gap: 16px;
+  padding: 20px 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* ─── Card base ─── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+}
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+}
+.card-title {
+  font-size: 12px; font-weight: 600; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--muted);
+  display: flex; align-items: center; gap: 8px;
+}
+.card-title .dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+
+/* ─── Camera panel ─── */
+.cam-panel { grid-row: 1 / 3; }
+.cam-wrap {
+  position: relative;
+  background: #020507;
+  aspect-ratio: 16/9;
+  display: flex; align-items: center; justify-content: center;
+}
+#camFeed {
+  width: 100%; height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.cam-off-msg {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: var(--muted); font-family: 'Space Mono', monospace; font-size: 13px;
+  gap: 10px;
+}
+.cam-off-msg .icon { font-size: 40px; opacity: 0.3; }
+
+.cam-controls {
+  display: flex; gap: 10px; padding: 14px 18px;
+  background: var(--surface2);
+  border-top: 1px solid var(--border);
+}
+.btn {
+  font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 600;
+  padding: 9px 20px; border-radius: 7px; border: none; cursor: pointer;
+  transition: all 0.15s ease; letter-spacing: 0.03em;
+}
+.btn-primary {
+  background: linear-gradient(135deg, #007aff, #00d4ff);
+  color: #fff;
+}
+.btn-primary:hover { filter: brightness(1.15); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,180,255,0.35); }
+.btn-danger  { background: #ff4d6d22; color: var(--danger); border: 1px solid #ff4d6d44; }
+.btn-danger:hover { background: #ff4d6d33; }
+.btn-ghost  { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+.btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+
+/* ─── Status card ─── */
+.status-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 1px; background: var(--border);
+}
+.stat-cell {
+  background: var(--surface); padding: 18px 20px;
+}
+.stat-label { font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.stat-value { font-size: 26px; font-weight: 700; font-family: 'Space Mono', monospace; color: var(--accent); }
+.stat-value.green { color: var(--accent2); }
+.stat-value.warn  { color: var(--warn); }
+.stat-value.danger{ color: var(--danger); }
+.stat-value small { font-size: 13px; color: var(--muted); }
+
+/* Period badge */
+.period-bar {
+  padding: 12px 18px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.period-name {
+  font-size: 16px; font-weight: 600;
+}
+.att-badge {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 4px 12px; border-radius: 20px;
+}
+.att-badge.present { background: #00ff9d22; color: var(--accent2); border: 1px solid #00ff9d44; }
+.att-badge.late    { background: #ffb34722; color: var(--warn);    border: 1px solid #ffb34744; }
+.att-badge.closed  { background: #ff4d6d1a; color: var(--danger);  border: 1px solid #ff4d6d33; }
+.att-badge.none    { background: #5a7a9922; color: var(--muted);   border: 1px solid #5a7a9933; }
+
+/* ─── Detected faces ─── */
+#faceList { padding: 12px 18px; max-height: 260px; overflow-y: auto; }
+#faceList::-webkit-scrollbar { width: 4px; }
+#faceList::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.face-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 12px; border-radius: 7px; margin-bottom: 5px;
+  background: var(--surface2); border: 1px solid var(--border);
+  animation: fadeIn 0.3s ease;
+}
+@keyframes fadeIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:translateY(0)} }
+.face-name { font-size: 13px; font-weight: 500; }
+.face-conf { font-size: 11px; font-family: 'Space Mono', monospace; color: var(--accent); }
+.face-unknown { color: var(--muted); }
+.face-empty { color: var(--muted); font-size: 12px; text-align: center; padding: 16px; font-family: 'Space Mono', monospace; }
+
+/* ─── Attendance log ─── */
+.log-panel { grid-column: 1 / 3; }
+.log-controls { display: flex; gap: 8px; }
+
+#attTable { width: 100%; border-collapse: collapse; font-size: 13px; }
+#attTable th {
+  background: var(--surface2); padding: 10px 14px;
+  text-align: left; font-size: 10px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+#attTable td {
+  padding: 10px 14px; border-bottom: 1px solid var(--border);
+}
+#attTable tr:last-child td { border-bottom: none; }
+#attTable tr:hover td { background: var(--surface2); }
+.tag-present { color: var(--accent2); font-weight: 600; }
+.tag-late    { color: var(--warn);    font-weight: 600; }
+.tag-absent  { color: var(--danger);  font-weight: 600; }
+
+.table-wrap { max-height: 280px; overflow-y: auto; }
+.table-wrap::-webkit-scrollbar { width: 4px; }
+.table-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* ─── Progress bar ─── */
+.progress-wrap { padding: 10px 18px 14px; }
+.progress-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+.progress-track { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.progress-fill  { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 0.5s ease; }
+
+/* ─── Toast ─── */
+#toast {
+  position: fixed; bottom: 24px; right: 24px; z-index: 999;
+  background: var(--surface2); border: 1px solid var(--border);
+  padding: 12px 20px; border-radius: 8px; font-size: 13px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  transform: translateY(80px); opacity: 0;
+  transition: all 0.3s ease;
+  max-width: 300px;
+}
+#toast.show { transform: translateY(0); opacity: 1; }
+#toast.ok   { border-color: #00ff9d44; color: var(--accent2); }
+#toast.err  { border-color: #ff4d6d44; color: var(--danger); }
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ─── HEADER ─── -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">V</div>
+    <div>
+      <div class="logo-text">VELS <span>AI Attendance</span></div>
+      <div class="logo-sub">Multi-Face · Real-Time · Pro Edition</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="engine-badge">ENGINE: {{ engine.upper() if engine != 'None' else 'NO ENGINE' }}</span>
+    <span class="engine-badge" style="color:var(--muted)">{{ total }} students enrolled</span>
+    <div id="clock">--:--:--</div>
+  </div>
+</header>
+
+<!-- ─── MAIN ─── -->
+<div class="main">
+
+  <!-- CAMERA PANEL -->
+  <div class="card cam-panel">
+    <div class="card-header">
+      <div class="card-title"><span class="dot"></span> Live Feed — Multi-Face Scanner</div>
+      <div id="camStatus" style="font-size:11px;font-family:'Space Mono',monospace;color:var(--muted)">OFFLINE</div>
+    </div>
+    <div class="cam-wrap">
+      <img id="camFeed" src="" style="display:none"/>
+      <div class="cam-off-msg" id="camOffMsg">
+        <div class="icon">📷</div>
+        <div>Click <b>Start Camera</b> to begin scanning</div>
+      </div>
+    </div>
+    <div class="cam-controls">
+      <button class="btn btn-primary" id="btnStart" onclick="startCam()">▶ Start Camera</button>
+      <button class="btn btn-danger"  id="btnStop"  onclick="stopCam()" disabled>■ Stop</button>
+      <button class="btn btn-ghost"   onclick="reloadEncodings()">↻ Reload Encodings</button>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)">
+        Cam index:
+        <select id="camIndex" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:5px;font-size:12px">
+          <option value="0">0 (default)</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div style="display:flex;flex-direction:column;gap:16px">
+
+    <!-- Period status -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot" style="background:var(--accent2);box-shadow:0 0 8px var(--accent2)"></span> Current Period</div>
+      </div>
+      <div class="period-bar">
+        <div class="period-name" id="periodName">Loading…</div>
+        <div class="att-badge none" id="attBadge">—</div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span>Attendance window</span>
+          <span id="minsIn">0 min</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill" style="width:0%"></div>
+        </div>
+      </div>
+      <div class="status-grid">
+        <div class="stat-cell">
+          <div class="stat-label">Faces Detected</div>
+          <div class="stat-value" id="statDetected">0</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">Recognised</div>
+          <div class="stat-value green" id="statRecognised">0</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">Marked Today</div>
+          <div class="stat-value green" id="statMarked">0</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">Total Students</div>
+          <div class="stat-value" id="statTotal">{{ total }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detected faces list -->
+    <div class="card" style="flex:1">
+      <div class="card-header">
+        <div class="card-title">Faces in Frame</div>
+        <span id="faceCount" style="font-size:11px;font-family:'Space Mono',monospace;color:var(--muted)">0 faces</span>
+      </div>
+      <div id="faceList">
+        <div class="face-empty">No faces detected</div>
+      </div>
+    </div>
+
+  </div><!-- end right col -->
+
+  <!-- ATTENDANCE LOG (full width) -->
+  <div class="card log-panel">
+    <div class="card-header">
+      <div class="card-title"><span class="dot" style="background:var(--warn);box-shadow:0 0 8px var(--warn)"></span> Today's Attendance Log</div>
+      <div class="log-controls">
+        <button class="btn btn-ghost" onclick="loadAttendance()" style="font-size:11px;padding:5px 14px">↻ Refresh</button>
+        <button class="btn btn-ghost" onclick="exportCSV()"      style="font-size:11px;padding:5px 14px">⬇ Export CSV</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="attTable">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Period</th>
+            <th>Status</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody id="attBody">
+          <tr><td colspan="4" style="color:var(--muted);text-align:center;padding:24px">No attendance records yet today</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- end .main -->
+</div><!-- end .app -->
+
+<div id="toast"></div>
+
+<script>
+// ─── Clock ───
+function tick() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toTimeString().slice(0,8);
+}
+setInterval(tick, 1000); tick();
+
+// ─── Toast ───
+function toast(msg, type='ok') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'show ' + type;
+  setTimeout(() => t.className = '', 3000);
+}
+
+// ─── Camera ───
+let camRunning = false;
+function startCam() {
+  const idx = parseInt(document.getElementById('camIndex').value);
+  fetch('/api/camera/start', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({index: idx})
+  }).then(r=>r.json()).then(d=>{
+    if (d.ok) {
+      camRunning = true;
+      document.getElementById('camFeed').src = '/video_feed';
+      document.getElementById('camFeed').style.display = 'block';
+      document.getElementById('camOffMsg').style.display = 'none';
+      document.getElementById('camStatus').textContent = 'LIVE';
+      document.getElementById('camStatus').style.color = 'var(--accent2)';
+      document.getElementById('btnStart').disabled = true;
+      document.getElementById('btnStop').disabled  = false;
+      toast('Camera started ✓');
+    } else {
+      toast(d.msg || 'Failed to start camera', 'err');
+    }
+  });
+}
+
+function stopCam() {
+  fetch('/api/camera/stop', {method:'POST'}).then(()=>{
+    camRunning = false;
+    document.getElementById('camFeed').src = '';
+    document.getElementById('camFeed').style.display = 'none';
+    document.getElementById('camOffMsg').style.display = 'flex';
+    document.getElementById('camStatus').textContent = 'OFFLINE';
+    document.getElementById('camStatus').style.color = 'var(--muted)';
+    document.getElementById('btnStart').disabled = false;
+    document.getElementById('btnStop').disabled  = true;
+    toast('Camera stopped');
+  });
+}
+
+function reloadEncodings() {
+  fetch('/api/reload_encodings', {method:'POST'}).then(r=>r.json()).then(d=>{
+    document.getElementById('statTotal').textContent = d.count;
+    toast(`Reloaded ${d.count} encodings ✓`);
+  });
+}
+
+// ─── Status poll ───
+let attCache = [];
+function pollStatus() {
+  fetch('/api/status').then(r=>r.json()).then(d=>{
+    // Period
+    document.getElementById('periodName').textContent = d.period || 'No active period';
+
+    // Badge
+    const badge = document.getElementById('attBadge');
+    if (d.att_status === 'Present') {
+      badge.className = 'att-badge present'; badge.textContent = '🟢 Present Window';
+    } else if (d.att_status === 'Late') {
+      badge.className = 'att-badge late';    badge.textContent = '🟡 Late Window';
+    } else if (d.period) {
+      badge.className = 'att-badge closed';  badge.textContent = '🔴 Closed';
+    } else {
+      badge.className = 'att-badge none';    badge.textContent = '— Off Period';
+    }
+
+    // Progress bar (0-10 mins = 0-100%)
+    const pct = Math.min(100, (d.mins_in / 10) * 100);
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('minsIn').textContent = d.mins_in + ' min';
+
+    // Stats
+    const recognised = d.faces.filter(f => f.name !== 'Unknown').length;
+    document.getElementById('statDetected').textContent   = d.faces.length;
+    document.getElementById('statRecognised').textContent = recognised;
+    document.getElementById('statTotal').textContent      = d.total;
+
+    // Faces in frame
+    const list = document.getElementById('faceList');
+    document.getElementById('faceCount').textContent = d.faces.length + ' face' + (d.faces.length===1?'':'s');
+    if (d.faces.length === 0) {
+      list.innerHTML = '<div class="face-empty">No faces in frame</div>';
+    } else {
+      list.innerHTML = d.faces.map(f => {
+        const cls = f.name === 'Unknown' ? 'face-unknown' : '';
+        return `<div class="face-item">
+          <span class="face-name ${cls}">${f.name}</span>
+          <span class="face-conf">${Math.round(f.conf*100)}%</span>
+        </div>`;
+      }).join('');
+    }
+  }).catch(()=>{});
+}
+setInterval(pollStatus, 800); pollStatus();
+
+// ─── Attendance log ───
+function loadAttendance() {
+  fetch('/api/attendance').then(r=>r.json()).then(rows=>{
+    attCache = rows;
+    const body = document.getElementById('attBody');
+    if (!rows.length) {
+      body.innerHTML = '<tr><td colspan="4" style="color:var(--muted);text-align:center;padding:24px">No records yet today</td></tr>';
+      document.getElementById('statMarked').textContent = 0;
+      return;
+    }
+    const present = rows.filter(r=>r.Status==='Present').length;
+    document.getElementById('statMarked').textContent = rows.length;
+    body.innerHTML = rows.slice().reverse().map(r => {
+      const cls = r.Status==='Present' ? 'tag-present' : r.Status==='Late' ? 'tag-late' : 'tag-absent';
+      return `<tr>
+        <td>${r.Name}</td>
+        <td>${r.Period}</td>
+        <td><span class="${cls}">${r.Status}</span></td>
+        <td style="font-family:'Space Mono',monospace;font-size:11px;color:var(--muted)">${r.Time}</td>
+      </tr>`;
+    }).join('');
+  });
+}
+setInterval(loadAttendance, 5000); loadAttendance();
+
+// ─── Export CSV ───
+function exportCSV() {
+  if (!attCache.length) { toast('No data to export', 'err'); return; }
+  const rows = [['Name','Period','Status','Time'], ...attCache.map(r=>[r.Name,r.Period,r.Status,r.Time])];
+  const csv = rows.map(r=>r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'attendance_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  toast('Exported ✓');
+}
+</script>
+</body>
+</html>
